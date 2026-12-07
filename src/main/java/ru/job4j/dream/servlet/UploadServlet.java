@@ -1,18 +1,18 @@
 package ru.job4j.dream.servlet;
 
-import org.apache.commons.fileupload.FileItem;
-import org.apache.commons.fileupload.FileUploadException;
-import org.apache.commons.fileupload.disk.DiskFileItemFactory;
-import org.apache.commons.fileupload.servlet.ServletFileUpload;
+import org.apache.commons.fileupload2.core.DiskFileItem;
+import org.apache.commons.fileupload2.core.DiskFileItemFactory;
+import org.apache.commons.fileupload2.core.FileUploadException;
+import org.apache.commons.fileupload2.jakarta.servlet6.JakartaServletFileUpload;
 import ru.job4j.dream.model.Photo;
 import ru.job4j.dream.store.PsqlStore;
 
-import javax.servlet.RequestDispatcher;
-import javax.servlet.ServletContext;
-import javax.servlet.ServletException;
-import javax.servlet.http.HttpServlet;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.RequestDispatcher;
+import jakarta.servlet.ServletContext;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -47,18 +47,21 @@ public class UploadServlet extends HttpServlet {
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
         Photo photo = null;
-        DiskFileItemFactory factory = new DiskFileItemFactory();
         ServletContext servletContext = this.getServletConfig().getServletContext();
-        File repository = (File) servletContext.getAttribute("javax.servlet.context.tempdir");
-        factory.setRepository(repository);
-        ServletFileUpload upload = new ServletFileUpload(factory);
+        File repository = (File) servletContext.getAttribute("jakarta.servlet.context.tempdir");
+        DiskFileItemFactory.Builder factoryBuilder = DiskFileItemFactory.builder();
+        if (repository != null) {
+            factoryBuilder.setPath(repository.toPath());
+        }
+        DiskFileItemFactory factory = factoryBuilder.get();
+        JakartaServletFileUpload<DiskFileItem, DiskFileItemFactory> upload = new JakartaServletFileUpload<>(factory);
         try {
-            List<FileItem> items = upload.parseRequest(req);
+            List<DiskFileItem> items = upload.parseRequest(req);
             File folder = new File("images");
             if (!folder.exists()) {
                 folder.mkdir();
             }
-            for (FileItem item : items) {
+            for (DiskFileItem item : items) {
                 photo = PsqlStore.instOf().savePhoto(new Photo(0, item.getName()));
                 if (!item.isFormField()) {
                     File file = new File(folder + File.separator + item.getName());
